@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Seoul Cafe Finder ☕✨</title>
+
+  <!-- Google font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --accent: #FF6F61;
+      --glass: rgba(255,255,255,0.08);
+      --glass-2: rgba(255,255,255,0.12);
+      --bg1: #1d2230;
+      --bg2: #2b3446;
+      --text: #f3f6fb;
+      --muted: #b8c0d1;
+      --card-radius: 14px;
+      --map-width: 65%;
+    }
+
+    *{box-sizing:border-box;font-family:"Poppins",system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--text);}
+
+    header{
+      display:flex;align-items:center;gap:18px;padding:20px 28px;
+      backdrop-filter:blur(8px);background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+    .logo{
+      display:flex;flex-direction:column;line-height:1;
+    }
+    .logo h1{margin:0;font-size:18px;font-weight:700;letter-spacing:0.2px}
+    .logo p{margin:0;font-size:12px;color:var(--muted)}
+
+    .controls{
+      margin-left:auto;display:flex;gap:10px;align-items:center;
+    }
+    .search {
+      display:flex;align-items:center;background:var(--glass);padding:8px;border-radius:999px;border:1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    }
+    .search input{
+      background: transparent;border: none;outline:none;color:var(--text);padding:6px 10px;width:220px;font-size:14px;
+    }
+    .search button{
+      border: none;background:var(--accent);color:white;padding:8px 12px;border-radius:999px;font-weight:600;cursor:pointer;
+      box-shadow: 0 6px 14px rgba(255,111,97,0.12);
+    }
+
+    main{display:flex;height:calc(100vh - 76px);padding:24px;gap:20px;}
+    #map{
+      width:var(--map-width);height:100%;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    #sidebar{
+      width:calc(100% - var(--map-width));height:100%;display:flex;flex-direction:column;gap:12px;
+    }
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      padding:14px;border-radius:var(--card-radius);backdrop-filter: blur(8px);border: 1px solid rgba(255,255,255,0.03);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+
+    #results{overflow:auto;padding:6px;display:flex;flex-direction:column;gap:12px;height:calc(100% - 86px);}
+
+    .result-card{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:10px;border:1px solid rgba(255,255,255,0.03);cursor:pointer;transition:transform .18s, box-shadow .18s;}
+    .result-card:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(0,0,0,0.5);}
+    .result-card.active{outline: 2px solid rgba(255,111,97,0.14);box-shadow:0 18px 40px rgba(0,0,0,0.55);}
+
+    .result-card img{width:120px;height:82px;object-fit:cover;border-radius:10px;flex-shrink:0;border:1px solid rgba(0,0,0,0.25);}
+    .result-info{flex:1;display:flex;flex-direction:column;gap:6px;}
+    .result-info h3{margin:0;font-size:15px;font-weight:700}
+    .result-info .address{margin:0;color:var(--muted);font-size:13px}
+    .meta{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--muted)}
+    .view-btn{margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,0.06);padding:6px 10px;border-radius:10px;color:var(--text);cursor:pointer;font-weight:600}
+
+    /* small helper */
+    .muted{color:var(--muted);font-size:13px}
+
+    /* mobile */
+    @media (max-width:900px){
+      :root{--map-width:100%}
+      main{flex-direction:column;padding:12px}
+      #map{height:45vh}
+      #sidebar{width:100%;height:auto}
+      .search input{width:140px}
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <h1>Seoul Cafe Finder ☕✨</h1>
+      <p>Find the coziest spots in Seoul — study-friendly, vibes, and photos.</p>
+    </div>
+
+    <div class="controls">
+      <div class="search panel">
+        <input id="search-input" placeholder="Try 'Hongdae', 'Seongsu' or 'Hanok'..." />
+        <button id="search-btn">Search</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="map" class="panel"></div>
+
+    <div id="sidebar">
+      <div class="panel" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong>Results</strong>
+            <div class="muted">Cafes around the selected area</div>
+          </div>
+          <div class="muted">Seoul, KR</div>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <label class="muted" style="display:flex;align-items:center;gap:6px;">
+            <input id="open-now" type="checkbox" /> Open now
+          </label>
+          <select id="min-rating" style="margin-left:auto;background:transparent;border:none;color:var(--muted);">
+            <option value="0">Min rating</option>
+            <option value="3">3+</option>
+            <option value="4">4+</option>
+            <option value="4.5">4.5+</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="results"></div>
+    </div>
+  </main>
+
+  <script>
+    // ========= GLOBALS =========
+    let map, service, infoWindow;
+    let markers = [];
+
+    // center of Seoul
+    const SEOUL = { lat: 37.5665, lng: 126.9780 };
+
+    // Called by the Google Maps script via callback
+    function initMap() {
+      map = new google.maps.Map(document.getElementById('map'), {
+        center: SEOUL,
+        zoom: 13,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false
+      });
+
+      infoWindow = new google.maps.InfoWindow();
+      service = new google.maps.places.PlacesService(map);
+
+      // Autocomplete for nicer search UX
+      const input = document.getElementById('search-input');
+      const autocomplete = new google.maps.places.Autocomplete(input, { fields: ['geometry','name'] });
+      autocomplete.addListener('place_changed', () => {
+        const place = autocomplete.getPlace();
+        if (!place.geometry) {
+          alert('Place not found — try a district name like "Hongdae" or "Gangnam"');
+          return;
+        }
+        map.panTo(place.geometry.location);
+        map.setZoom(14);
+        searchCafesAround(place.geometry.location);
+      });
+
+      // Search button fallback (text search)
+      document.getElementById('search-btn').addEventListener('click', () => {
+        const q = input.value.trim();
+        if (!q) {
+          // default search around Seoul
+          map.panTo(SEOUL);
+          searchCafesAround(SEOUL);
+          return;
+        }
+        // textSearch helps for queries like "best cafes in hongdae"
+        service.textSearch({ query: q + ' cafes in Seoul', type: ['cafe'] }, (results, status) => {
+          if (status === google.maps.places.PlacesServiceStatus.OK && results.length) {
+            map.panTo(results[0].geometry.location);
+            map.setZoom(14);
+            handlePlacesResults(results);
+          } else {
+            alert('No results found — try another query.');
+          }
+        });
+      });
+
+      // initial load
+      searchCafesAround(SEOUL);
+    }
+
+    // Search cafes near a location
+    function searchCafesAround(location) {
+      const openNow = document.getElementById('open-now').checked;
+      const minRating = parseFloat(document.getElementById('min-rating').value || 0);
+
+      const request = {
+        location,
+        radius: 5000,
+        type: ['cafe'],
+      };
+      if (openNow) request.openNow = true;
+
+      service.nearbySearch(request, (results, status, pagination) => {
+        if (status === google.maps.places.PlacesServiceStatus.OK) {
+          // optional client-side rating filter
+          const filtered = results.filter(r => (r.rating || 0) >= minRating);
+          handlePlacesResults(filtered);
+        } else {
+          console.error('Places search failed:', status);
+          document.getElementById('results').innerHTML = `<div class="muted">No cafes found in this area.</div>`;
+        }
+      });
+    }
+
+    // Create markers and cards from places results
+    function handlePlacesResults(results) {
+      clearResultsAndMarkers();
+      const container = document.getElementById('results');
+      if (!results || !results.length) {
+        container.innerHTML = `<div class="muted">No cafes found.</div>`;
+        return;
+      }
+
+      results.forEach((place, i) => {
+        createMarker(place, i);
+        createResultCard(place, i);
+      });
+    }
+
+    function createMarker(place, index){
+      const icon = {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 8,
+        fillColor: '#FF6F61',
+        fillOpacity: 1,
+        strokeWeight: 2,
+        strokeColor: '#fff'
+      };
+
+      const marker = new google.maps.Marker({
+        map,
+        position: place.geometry.location,
+        title: place.name,
+        icon,
+        animation: google.maps.Animation.DROP
+      });
+
+      marker.addListener('click', () => {
+        map.panTo(marker.getPosition());
+        map.setZoom(15);
+        const content = `
+          <div style="min-width:180px">
+            <div style="font-weight:700;margin-bottom:6px">${place.name}</div>
+            <div style="font-size:13px;color:#b8c0d1">${place.vicinity || place.formatted_address || ''}</div>
+            ${place.rating ? `<div style="margin-top:8px">⭐ ${place.rating}</div>` : ''}
+          </div>
+        `;
+        infoWindow.setContent(content);
+        infoWindow.open(map, marker);
+
+        // highlight card
+        document.querySelectorAll('.result-card').forEach(c => c.classList.remove('active'));
+        const card = document.getElementById(`card-${index}`);
+        if (card) {
+          card.classList.add('active');
+          card.scrollIntoView({behavior:'smooth', block:'center'});
+        }
+
+        // tiny bounce
+        marker.setAnimation(google.maps.Animation.BOUNCE);
+        setTimeout(()=>marker.setAnimation(null), 700);
+      });
+
+      markers.push(marker);
+    }
+
+    function createResultCard(place, index){
+      const results = document.getElementById('results');
+
+      const card = document.createElement('div');
+      card.className = 'result-card';
+      card.id = `card-${index}`;
+
+      const img = document.createElement('img');
+      if (place.photos && place.photos.length) {
+        // Photos from Places API: use getUrl
+        img.src = place.photos[0].getUrl({ maxWidth: 400 });
+      } else {
+        // placeholder
+        img.src = 'https://via.placeholder.com/400x250?text=No+Image';
+      }
+      img.alt = place.name;
+
+      const info = document.createElement('div');
+      info.className = 'result-info';
+      const title = document.createElement('h3');
+      title.textContent = place.name;
+      const addr = document.createElement('p');
+      addr.className = 'address';
+      addr.textContent = place.vicinity || place.formatted_address || '';
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      if (place.rating) {
+        const r = document.createElement('div'); r.textContent = `⭐ ${place.rating}`;
+        meta.appendChild(r);
+      }
+      // view on map button
+      const btn = document.createElement('button');
+      btn.className = 'view-btn';
+      btn.textContent = 'View on map';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        map.panTo(place.geometry.location);
+        map.setZoom(15);
+      });
+
+      info.appendChild(title);
+      info.appendChild(addr);
+      info.appendChild(meta);
+
+      const rightRow = document.createElement('div');
+      rightRow.style.display = 'flex';
+      rightRow.style.alignItems = 'center';
+      rightRow.style.gap = '8px';
+      rightRow.appendChild(btn);
+
+      card.appendChild(img);
+      card.appendChild(info);
+      card.appendChild(rightRow);
+
+      // click the card to open marker info
+      card.addEventListener('click', () => {
+        google.maps.event.trigger(markers[index], 'click');
+      });
+
+      results.appendChild(card);
+    }
+
+    function clearResultsAndMarkers(){
+      markers.forEach(m => m.setMap(null));
+      markers = [];
+      document.getElementById('results').innerHTML = '';
+    }
+
+    // Update search when filters change
+    document.addEventListener('change', (e) => {
+      if (['open-now','min-rating'].includes(e.target.id)) {
+        // re-run search around current map center
+        const center = map ? map.getCenter().toJSON() : SEOUL;
+        searchCafesAround(center);
+      }
+    });
+  </script>
+
+  <!-- ======= IMPORTANT: Replace YOUR_API_KEY_HERE with your real key ======= -->
+  <script async
+    src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY_HERE&libraries=places&callback=initMap">
+  </script>
+</body>
+</html>
